@@ -180,6 +180,13 @@ function systemPrompt(
 }
 
 function toBackendError(e: unknown): BackendError {
+  /* 🔴 **원인을 로그에 남긴다**(2026-12-01). 같은 키가 로컬에서는 되는데 배포
+     (Render)에서만 502 가 났고, 화면 문구(「통신하지 못했습니다」)로는 키 오타인지
+     지역 제한인지 가를 수 없었다. 상태 코드와 메시지만 적는다 — 키는 안 적힌다. */
+  console.error(
+    '[chat] Gemini 호출 실패:',
+    e instanceof ApiError ? `${e.status} ${e.message}` : e instanceof Error ? e.message : String(e),
+  )
   if (e instanceof ApiError) {
     if (e.status === 429) {
       return new BackendError(429, 'CHAT_RATE_LIMITED', '잠시 후 다시 시도해 주세요.')

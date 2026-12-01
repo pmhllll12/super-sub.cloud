@@ -32,9 +32,29 @@ describe('겹치기', () => {
     expect(b[16]!.y).toBeCloseTo(a[16]!.y, 6)
   })
 
-  it('어깨나 골반을 못 잡았으면 null 이다', () => {
+  /* 🔴 **정정 (2026-12-01)** — 예전에는 「어깨나 골반을 못 잡았으면 null」이었다.
+     그러면 하체만 찍힌 클립에서 **각도 숫자는 나오는데 내 뼈대만 사라졌다**(사용자
+     지적). 이제 어깨가 없으면 허벅지로 크기를 잡고, 골반이 하나도 없을 때만 null 이다. */
+  it('어깨를 못 잡아도 허벅지로 크기를 잡아 하체를 그린다', () => {
     const p = posture({ rightKnee: 120 })
     p[5] = { ...p[5], score: 0 }
+    const n = normalizePose(p, 1, false)
+    expect(n).not.toBeNull()
+    // 골반이 원점인 것은 그대로다.
+    expect(n![11]!.x + n![12]!.x).toBeCloseTo(0, 6)
+    // 크기는 어림이라 몸통으로 잰 것과 같지 않아도 된다 — **카드 안에 들어오면** 된다.
+    // `skeletonPath` 는 골반을 0.48 높이에 두고 몸통 1 = 1/4.2 로 그린다.
+    const below = (1 - 0.48) * 4.2
+    for (const i of [13, 14, 15, 16]) {
+      expect(n![i]!.y).toBeGreaterThan(0)
+      expect(n![i]!.y).toBeLessThan(below)
+    }
+  })
+
+  it('골반을 하나도 못 잡았으면 null 이다 — 원점을 정할 수 없다', () => {
+    const p = posture({ rightKnee: 120 })
+    p[11] = { ...p[11], score: 0 }
+    p[12] = { ...p[12], score: 0 }
     expect(normalizePose(p, 1, false)).toBeNull()
   })
 
