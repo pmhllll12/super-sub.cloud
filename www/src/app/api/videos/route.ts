@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { callFastApi } from '@/server/backend/fastapiCall'
+import { getBackend } from '@/server/backend'
 import { withAuth } from '@/server/handler'
 
 type VideoRegistration = {
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
 
     // 201(반려 포함)과 4xx/5xx(등록 자체 실패)를 그대로 전달한다 — 클라이언트는
     // status가 아니라 body의 passed로 분기한다(api-contract.md 3-6절).
-    const result = await callFastApi<VideoRegistration>('/videos', { method: 'POST', token, body })
+    const result: VideoRegistration = await getBackend().registerVideo(token, body)
     return NextResponse.json(result, { status: 201 })
   })
 }

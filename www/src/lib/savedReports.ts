@@ -58,6 +58,11 @@ export type SavedReport = {
   radar: { name: string; stat: number }[]
   /** 분석한 날(YYYY-MM-DD). 언제 본 리포트인지는 알아야 한다. */
   savedAt: string
+  /**
+   * 서버 없는 시연의 **예시 리포트**인가 — `VideoReport.demo` 를 그대로 옮긴다.
+   * 실서버 리포트에는 없어서 늘 `false` 다.
+   */
+  demo?: boolean
 }
 
 /**
@@ -123,6 +128,8 @@ export function toSavedReport(r: VideoReport): SavedReport {
       .filter((b) => b.stat !== null)
       .map((b) => ({ name: b.name, stat: b.stat as number })),
     savedAt: r.analyzed_at.slice(0, 10),
+    // 실서버 리포트의 모양은 그대로 둔다 — 시연 예시일 때만 붙인다.
+    ...(r.demo === true ? { demo: true } : {}),
   }
 }
 

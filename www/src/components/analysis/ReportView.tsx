@@ -267,6 +267,16 @@ function ReportRadar({ axes }: { axes: { name: string; stat: number }[] }) {
 export default function ReportView({ report }: { report: ReportBody }) {
   return (
     <div className="ss-report">
+      {/* 🔴 **「데모 결과」를 맨 위에 둔다**(사용자 요청, 2026-12-01). 서버 없는
+          시연에서는 무슨 영상을 올려도 같은 예시 리포트가 나온다 — 점수보다
+          먼저 읽혀야 실제 분석으로 오해하지 않는다. */}
+      {report.demo && (
+        <p className="ss-report-demo" role="note">
+          <span className="ss-report-demo-chip">데모 결과</span>
+          서버 없이 보여 주는 예시 리포트입니다. 올린 영상을 실제로 분석한 결과가 아닙니다.
+        </p>
+      )}
+
       {/* 오버롤 — 옛 리포트(이 필드가 생기기 전 적재분)는 total_score·grade
           가 null 이라 건너뛴다. "이 선수의" 가 아니라 이 클립의 오버롤이다. */}
       {report.overallGrade !== null && (

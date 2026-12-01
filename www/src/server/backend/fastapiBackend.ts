@@ -18,6 +18,7 @@ import type {
   Match,
   MercenaryCandidate,
   MyVideo,
+  RegisteredVideo,
   Position,
   VideoReport,
   PublicVideo,
@@ -116,6 +117,17 @@ export const fastapiBackend: Backend = {
       `/videos/${encodeURIComponent(videoId)}/playback-url`,
       { method: 'GET', token },
     )
+  },
+
+  createVideoUploadUrl(token, input) {
+    return callFastApi<{ storage_key: string; upload_url: string; expires_in: number }>(
+      '/videos/upload-url',
+      { method: 'POST', token, body: input },
+    )
+  },
+
+  registerVideo(token, input) {
+    return callFastApi<RegisteredVideo>('/videos', { method: 'POST', token, body: input })
   },
 
   async deleteMyVideo(token, videoId) {

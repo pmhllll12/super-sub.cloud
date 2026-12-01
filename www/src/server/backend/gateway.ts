@@ -21,6 +21,7 @@ import type {
   Match,
   MatchSearch,
   MyVideo,
+  RegisteredVideo,
   VideoReport,
   PublicVideo,
   SearchMercenaryCandidatesInput,
@@ -96,6 +97,23 @@ export interface Backend {
     input: { tagline?: string | null; style?: CardStyleWire | null; titles?: string[] },
   ): Promise<PlayerCard>
   getPublicCard(slug: string): Promise<PublicPlayerCard>
+  /**
+   * 클립 업로드 1단계 — 올릴 자리(S3 사전 서명 PUT URL)를 받는다(계약 3-6절).
+   *
+   * 🔴 mock 은 `mock:` 으로 시작하는 주소를 준다 — 올릴 저장소가 없어서
+   * `lib/uploadClip.ts` 가 그 PUT 을 건너뛴다(서버 없는 시연용, 2026-12-01).
+   */
+  createVideoUploadUrl(
+    token: string,
+    input: { content_type: string; size_bytes: number; filename: string },
+  ): Promise<{ storage_key: string; upload_url: string; expires_in: number }>
+  /**
+   * 클립 업로드 3단계 — 올린 클립을 등록하고 규격을 검사한다(계약 3-6절).
+   *
+   * 🔴 반려(`passed: false`)도 정상 응답이다 — 화면은 status 가 아니라
+   * `passed` 로 가른다. 본문은 **그대로 넘긴다**(대상 박스·집중 항목 포함).
+   */
+  registerVideo(token: string, input: Record<string, unknown>): Promise<RegisteredVideo>
   /** 내가 올린 클립 목록. **최근 것이 앞에 온다.** */
   listMyVideos(token: string): Promise<MyVideo[]>
   /**

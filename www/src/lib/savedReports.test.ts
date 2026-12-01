@@ -208,3 +208,18 @@ describe('리포트 읽기', () => {
     })
   })
 })
+
+/**
+ * 🔴 **「데모 결과」 표시의 근거**(2026-12-01, 포트폴리오 심사용). mock 리포트만
+ * `demo: true` 를 싣고, 실서버 리포트는 그 필드가 없다 — 실서버 쪽 모양이
+ * 바뀌면(예: `demo: false` 가 붙으면) 위 시험의 `toEqual` 이 잡는다.
+ */
+describe('리포트 옮기기 — 데모 표시', () => {
+  it('서버 없는 시연의 예시 리포트는 demo 를 옮긴다', () => {
+    expect(toSavedReport(report({ demo: true })).demo).toBe(true)
+  })
+
+  it('실서버 리포트에는 demo 를 붙이지 않는다', () => {
+    expect('demo' in toSavedReport(report())).toBe(false)
+  })
+})

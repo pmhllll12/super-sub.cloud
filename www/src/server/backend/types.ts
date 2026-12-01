@@ -502,6 +502,15 @@ export type VideoReport = {
   scenes: ReportScene[]
   previews: Record<string, string> | null
   keypoint_quality: Record<string, unknown> | null
+  /**
+   * **서버 없는 시연의 예시 리포트**인가 (2026-12-01, 포트폴리오 심사용).
+   *
+   * 🔴 **mock 만 싣는다 — 계약에 없는 필드다.** 실서버는 보내지 않으므로
+   * 없으면 진짜 분석 결과다. 화면은 이 값이 `true` 일 때만 「데모 결과」
+   * 표시를 붙인다 — 올린 영상과 상관없이 같은 점수가 나오는 것을 실제
+   * 분석으로 읽히지 않게 하려는 것이다.
+   */
+  demo?: boolean
 }
 
 /**

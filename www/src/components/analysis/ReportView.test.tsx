@@ -152,3 +152,19 @@ describe('분석 리포트 — 레이더의 축 개수', () => {
     expect(rings[6].getAttribute('stroke')).not.toBe(rings[0].getAttribute('stroke'))
   })
 })
+
+/**
+ * 🔴 **예시 리포트를 실제 분석으로 읽히지 않게 한다**(사용자 요청, 2026-12-01).
+ * 서버 없는 시연에서는 무슨 영상을 올려도 같은 리포트가 나온다.
+ */
+describe('분석 리포트 — 데모 표시', () => {
+  it('예시 리포트에는 「데모 결과」를 붙인다', () => {
+    render(<ReportView report={{ ...base, demo: true }} />)
+    expect(screen.getByText('데모 결과')).toBeInTheDocument()
+  })
+
+  it('실제 리포트에는 붙이지 않는다', () => {
+    render(<ReportView report={base} />)
+    expect(screen.queryByText('데모 결과')).toBeNull()
+  })
+})

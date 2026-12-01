@@ -265,6 +265,18 @@ export default function MatchPrefsForm({
         <button type="submit" className="ss-prefs-go" disabled={!ready}>
           팀 찾기
         </button>
+        {/* 🔴 **왜 못 누르는지 말한다**(2026-12-01). 동네만 고르고 멈춘 사람이
+            「매칭이 안 된다」고 읽었다 — 꺼진 단추만으로는 무엇이 모자란지
+            모른다. */}
+        {!ready && (
+          <span className="ss-prefs-note" role="status">
+            {prefs.regions.length === 0 && prefs.times.length === 0
+              ? '동네와 시간을 하나씩 정해 주세요'
+              : prefs.regions.length === 0
+                ? '동네를 하나 이상 정해 주세요'
+                : '「+ 시간 추가」로 시간을 하나 이상 정해 주세요'}
+          </span>
+        )}
       </div>
       {/* 🔴 **「아직 이 브라우저에만 남습니다」를 걷었다**(2026-09-17).
           두 쪽 다 서버로 올라간다 — 팀 조건은 `teamPrefsStore`, 내 조건은

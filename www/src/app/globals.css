@@ -5974,6 +5974,34 @@ body::-webkit-scrollbar {
   color: var(--ss-fg);
 }
 
+/* 「데모 결과」 — 서버 없는 시연의 예시 리포트 (사용자 요청, 2026-12-01).
+   🔴 **민트(--ss-accent)를 쓰지 않는다.** 민트는 등급 칩 · 고른 것의 색이라
+   같은 색이면 「좋은 결과」 표시로 읽힌다. 주의를 뜻하는 호박색 칩 하나로
+   점수와 결을 가른다. */
+.ss-report-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px 10px;
+  border: 1px dashed color-mix(in srgb, #f5b942 70%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #f5b942 10%, transparent);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ss-fg) 85%, transparent);
+}
+
+.ss-report-demo-chip {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f5b942;
+  color: #1b1405;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
 /* 오버롤 — 영상 하나의 등급·총점(CCC 32). 옛 리포트는 안 그린다(null). */
 .ss-report-overall {
   display: flex;
@@ -13660,6 +13688,27 @@ body:has(.ss-venues) .ss-home-header {
 .ss-squad-match:hover,
 .ss-squad-match:focus-visible {
   background: color-mix(in srgb, var(--ss-accent) 16%, transparent);
+}
+
+/* 「팀 매칭」 + 「AI 챗봇」 한 줄 (사용자 요청, 2026-12-01).
+   🔴 자리는 **상자가** 잡는다 — 위 `.ss-squad-match` 의 판 밖 오른쪽 ·
+   알약 줄 높이 값을 그대로 옮겼다. 안의 두 단추는 절대배치를 풀고 나란히 선다. */
+.ss-squad-side {
+  position: absolute;
+  left: 100%;
+  bottom: 100%;
+  margin-bottom: 22px;
+  margin-left: 12px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ss-squad-side > .ss-squad-match,
+.ss-squad-side > .ss-home-ai {
+  position: static;
+  margin: 0;
 }
 
 /* 다 찼을 때만 깜빡인다 — 판이 준비됐다는 신호라 그때만 눈길을 끈다.

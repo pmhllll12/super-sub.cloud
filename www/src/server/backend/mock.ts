@@ -301,6 +301,51 @@ let DEMO_VIDEOS: MyVideo[] = [
 ]
 
 /**
+ * **서버 없는 시연에서 새로 올린 클립** (2026-12-01, 포트폴리오 심사용).
+ *
+ * 🔴 **상태를 메모리에 두지 않는다 — id 에 싣는다.** Vercel 같은 서버리스에서는
+ * 등록(`POST /videos`)과 리포트 폴링(`GET /videos/{id}/report`)이 **다른
+ * 인스턴스**에 떨어질 수 있다. `DEMO_VIDEOS` 에 넣어 두면 다른 인스턴스는
+ * 모르는 영상이라 404 가 난다. 올린 시각·길이를 id 에 넣으면 어느 인스턴스든
+ * 같은 답을 낸다.
+ *
+ * 형식: `up-<올린 시각 ms, 36진>-<길이 ms, 36진>-<난수>`
+ */
+const UPLOAD_ID_PREFIX = 'up-'
+/** 「분석 중」으로 보이는 시간. 진행 칸이 다 돌기 전에 끝나도 화면이 남은 칸을 채운다. */
+const MOCK_ANALYSIS_MS = 12_000
+
+function makeUploadId(durationMs: number): string {
+  const rand = Math.random().toString(36).slice(2, 8)
+  return `${UPLOAD_ID_PREFIX}${Date.now().toString(36)}-${Math.max(0, Math.round(durationMs)).toString(36)}-${rand}`
+}
+
+/** 시연 업로드 id 면 그 클립을 되살린다. 아니면 `null`. */
+function uploadedVideo(videoId: string): MyVideo | null {
+  if (!videoId.startsWith(UPLOAD_ID_PREFIX)) return null
+  const [at36, dur36] = videoId.slice(UPLOAD_ID_PREFIX.length).split('-')
+  const at = parseInt(at36 ?? '', 36)
+  const duration = parseInt(dur36 ?? '', 36)
+  if (!Number.isFinite(at) || !Number.isFinite(duration)) return null
+  return {
+    id: videoId,
+    sport_code: 'football',
+    storage_key: `mock/uploads/${videoId}`,
+    duration_ms: duration,
+    side: null,
+    created_at: new Date(at).toISOString(),
+    passed: true,
+    reject_reason: null,
+    analysis_job_id: `job-${videoId}`,
+    analysis_status: Date.now() - at >= MOCK_ANALYSIS_MS ? 'succeeded' : 'running',
+    is_featured: false,
+    is_public: false,
+    title: null,
+    description: null,
+  }
+}
+
+/**
  * 번개FC 의 **다가오는** 경기들. 계약대로 이른 것이 앞에 온다.
  * 🔴 지난 경기는 이 목록에 없다 — mock 도 그 성질을 지킨다.
  */
@@ -1155,6 +1200,29 @@ export const mockBackend: Backend = {
     return DEMO_VIDEOS
   },
 
+  /** 올릴 저장소가 없다 — `mock:` 주소를 주면 `lib/uploadClip.ts` 가 PUT 을 건너뛴다. */
+  async createVideoUploadUrl(token, input) {
+    requireUser(token)
+    if (!['video/mp4', 'video/quicktime'].includes(input.content_type)) {
+      throw new BackendError(422, 'UNSUPPORTED_MEDIA_TYPE', '받지 않는 형식입니다. mp4 또는 mov 로 올려 주세요.')
+    }
+    const key = `mock/uploads/${Date.now().toString(36)}`
+    return { storage_key: key, upload_url: `mock:${key}`, expires_in: 900 }
+  },
+
+  /** 늘 통과시키고 분석을 건다 — 리포트는 `MOCK_ANALYSIS_MS` 뒤에 나온다. */
+  async registerVideo(token, input) {
+    requireUser(token)
+    const duration = typeof input.duration_ms === 'number' ? input.duration_ms : 0
+    const v = uploadedVideo(makeUploadId(duration))!
+    return {
+      ...v,
+      duplicate_of_video_id: null,
+      duplicate_status: null,
+      duplicate_failure_reason: null,
+    }
+  },
+
   /**
    * 리포트 — 계약 3-1 `GET /videos/{id}/report` (CCC 31).
    *
@@ -1168,7 +1236,8 @@ export const mockBackend: Backend = {
    */
   async getVideoReport(token, videoId) {
     requireUser(token)
-    const v = DEMO_VIDEOS.find((x) => x.id === videoId)
+    const uploaded = uploadedVideo(videoId)
+    const v = uploaded ?? DEMO_VIDEOS.find((x) => x.id === videoId)
     if (!v) throw new BackendError(404, 'VIDEO_NOT_FOUND', '그 영상을 찾을 수 없습니다.')
     // 🔴 `failed` 는 `REPORT_NOT_READY` 와 다른 코드다 — 다시 물어봐도 안
     // 바뀐다는 걸 화면이 구분해야 한다(2026-09-11, 실물에서 겪은 버그).
@@ -1243,13 +1312,20 @@ export const mockBackend: Backend = {
           stat: null,
         },
       ],
+      // 예시 시각은 13초짜리 `v1` 기준이다 — 새로 올린 클립은 그 길이에 맞춰 늘이거나 줄인다.
       scenes: [
         { metric_code: 'plant_frame', label: '디딤발 착지', at_seconds: 4 },
         { metric_code: 'impact_frame', label: '임팩트', at_seconds: 7.5 },
         { metric_code: 'follow_frame', label: '팔로스루', at_seconds: 11.2 },
-      ],
+      ].map((s) =>
+        uploaded && uploaded.duration_ms > 0
+          ? { ...s, at_seconds: Math.round(((s.at_seconds / 13) * uploaded.duration_ms) / 100) / 10 }
+          : s,
+      ),
       previews: null,
       keypoint_quality: null,
+      // 🔴 mock 리포트는 **전부 꾸며 낸 예시**다 — 화면이 「데모 결과」를 붙인다.
+      demo: true,
     }
   },
 
@@ -1264,6 +1340,8 @@ export const mockBackend: Backend = {
 
   async deleteMyVideo(token, videoId) {
     requireUser(token)
+    // 시연 업로드는 어디에도 남아 있지 않다 — 지울 것이 없으니 그대로 성공이다.
+    if (uploadedVideo(videoId)) return
     const before = DEMO_VIDEOS.length
     DEMO_VIDEOS = DEMO_VIDEOS.filter((v) => v.id !== videoId)
     // 🔴 없는 것을 지웠다고 하지 않는다 — 화면이 "지워졌다"로 읽고 목록에서
@@ -1277,7 +1355,7 @@ export const mockBackend: Backend = {
     requireUser(token)
     // 🔴 이 mock 은 임시(`kept=false`) 개념을 안 둔다 — `DEMO_VIDEOS` 는 늘
     // "이미 저장된" 상태다. 그래도 계약대로 **남의/없는 클립은 404**로 답한다.
-    const v = DEMO_VIDEOS.find((x) => x.id === videoId)
+    const v = uploadedVideo(videoId) ?? DEMO_VIDEOS.find((x) => x.id === videoId)
     if (!v) throw new BackendError(404, 'VIDEO_NOT_FOUND', '그 영상을 찾을 수 없습니다.')
     return v
   },

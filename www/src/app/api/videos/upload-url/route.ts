@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { callFastApi } from '@/server/backend/fastapiCall'
+import { getBackend } from '@/server/backend'
 import { withAuth } from '@/server/handler'
 
 /** api-contract.md 3-6절 — 클립 업로드 1단계. 올릴 자리(S3 사전 서명 URL)를 받는다. */
@@ -25,10 +25,11 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const result = await callFastApi<{ storage_key: string; upload_url: string; expires_in: number }>(
-      '/videos/upload-url',
-      { method: 'POST', token, body },
-    )
+    const result = await getBackend().createVideoUploadUrl(token, {
+      content_type: body.content_type,
+      size_bytes: body.size_bytes,
+      filename: body.filename,
+    })
     return NextResponse.json(result)
   })
 }

@@ -313,8 +313,11 @@ function pitchFromSquad(squad: Squad | null, size: SquadSize): PitchPlayer[] {
 
 /**
  * 🔴 **홈의 「AI」 단추를 지금은 안 보인다**(사용자 요청, 2026-09-19 — 챗봇 용병
- * 찾기가 아직 제대로 구현되지 않았다). 단추·챗봇(`MatchBot`) 코드는 **그대로 둔다** —
- * 다시 쓰려면 이 값만 `true` 로.
+ * 찾기가 아직 제대로 구현되지 않았다). 단추·챗봇(`MatchBot`) 코드는 **그대로 둔다**.
+ *
+ * 🔴 **2026-12-01 — 챗봇 단추는 「팀 매칭」 옆으로 옮겨 다시 켰다**(사용자 요청,
+ * `.ss-squad-side`). 이 값은 **판 오른쪽 변의 옛 자리**만 가리킨다 — `true` 로
+ * 바꾸면 AI 단추가 두 개가 된다.
  */
 const SHOW_AI_BUTTON = false
 
@@ -2105,23 +2108,44 @@ export default function SquadPanel({
 
           알약 줄로 올라오면서 명단(판 오른쪽)과 **더는 안 겹치므로**, 열려
           있는 동안에도 그대로 두고 한 번 더 누르면 닫는다. */}
-      <button
-        type="button"
-        className="ss-squad-match"
-        data-blink={full && !matching ? 'true' : undefined}
-        aria-hidden={!full}
-        tabIndex={full ? undefined : -1}
-        style={full ? undefined : { visibility: 'hidden' }}
-        aria-expanded={matching}
-        onClick={() => {
-          // 첫째 칸은 한 번에 하나 — 여는 쪽이 다른 것을 닫는다.
-          onBotChange?.(false)
-          close()
-          setMatching((now) => !now)
-        }}
-      >
-        팀 매칭
-      </button>
+      {/* 🔴 **「팀 매칭」 옆에 AI 챗봇 단추를 다시 세운다**(사용자 요청,
+          2026-12-01). 둘을 한 줄 상자(`.ss-squad-side`)에 담아 상자가 판 밖
+          오른쪽 자리를 잡는다 — 「팀 매칭」 폭이 무엇이든 AI 가 바로 옆에 선다.
+          「팀 매칭」이 숨어 있는 동안(`visibility`)에도 자리는 남으므로 AI 가
+          판이 다 차는 순간 옆으로 튀지 않는다. */}
+      <div className="ss-squad-side">
+        <button
+          type="button"
+          className="ss-squad-match"
+          data-blink={full && !matching ? 'true' : undefined}
+          aria-hidden={!full}
+          tabIndex={full ? undefined : -1}
+          style={full ? undefined : { visibility: 'hidden' }}
+          aria-expanded={matching}
+          onClick={() => {
+            // 첫째 칸은 한 번에 하나 — 여는 쪽이 다른 것을 닫는다.
+            onBotChange?.(false)
+            close()
+            setMatching((now) => !now)
+          }}
+        >
+          팀 매칭
+        </button>
+        <button
+          type="button"
+          className="ss-home-ai ss-traveling-edge"
+          aria-label="AI 용병 찾기"
+          aria-expanded={bot}
+          onClick={() => {
+            // 첫째 칸은 한 번에 하나 — 챗봇을 열면 팀 매칭 명단과 추천을 닫는다.
+            setMatching(false)
+            close()
+            onBotChange?.(!bot)
+          }}
+        >
+          AI 챗봇
+        </button>
+      </div>
 
       {/* 비슷한 팀 명단 — 추천 · 챗봇과 **같은 첫째 칸**이다.
           🔴 「팀원」이 켜져 있으면 **안 그린다.** 단추가 사라지는데 판만 남으면

@@ -111,13 +111,17 @@ export async function uploadClip(opts: {
     upload_url: string
   }
 
-  // 🔴 서명에 Content-Type 이 들어 있다 — 요청한 값과 다르면 S3 가 거절한다.
-  const put = await fetch(upload_url, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type },
-    body: file,
-  })
-  if (!put.ok) throw new Error('S3 업로드가 실패했습니다.')
+  // 🔴 `mock:` 주소는 **올릴 저장소가 없다는 뜻**이다(서버 없는 시연, `USE_MOCK=1`).
+  //    바이트를 보낼 곳이 없으니 건너뛴다 — 실물 S3 주소는 늘 https 다.
+  if (!upload_url.startsWith('mock:')) {
+    // 🔴 서명에 Content-Type 이 들어 있다 — 요청한 값과 다르면 S3 가 거절한다.
+    const put = await fetch(upload_url, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    })
+    if (!put.ok) throw new Error('S3 업로드가 실패했습니다.')
+  }
 
   const register = await fetch('/api/videos', {
     method: 'POST',
