@@ -63,6 +63,25 @@ function shared<T>(key: string, make: () => T): T {
  */
 const passwords = shared('passwords', () => new Map<string, string>([[DEMO_EMAIL, DEMO_PASSWORD]]))
 
+/**
+ * **「심사위원용 로그인」 계정** (`judge-01` ~ `judge-10`, 2026-12-01 사용자 결정).
+ *
+ * 로그인 화면의 단추는 브라우저마다 심사위원 계정 하나로 들어가고, 없으면 그
+ * 자리에서 가입시킨다(`app/login/page.tsx` · `lib/judgeSeat.ts`). 실서버에는 그
+ * 계정들에 카드 · 팀이 미리 만들어져 있지만 **mock 에는 없어서**, 심사위원이 카드도
+ * 팀도 없는 **빈 계정**으로 들어와 「MY SQUAD」와 「카드를 먼저 만들어주세요」만 봤다.
+ *
+ * 🔴 그래서 mock 에서는 **데모 계정(번개FC · 카드 · 영상)으로 들인다.** 대가는
+ * 심사위원끼리 판을 **공유**한다는 것 — 동시에 같은 판을 고치면 서로 보인다.
+ * 사람별로 데모 데이터를 복제하는 길(B)은 팀 · 스쿼드 · 초대 · 매칭을 전부 사람별로
+ * 갈라야 해서 접었다. 실서버(`fastapiBackend`)는 이 길을 안 지난다.
+ *
+ * ⚠️ 규칙은 `lib/judgeSeat.ts` 의 `judgeEmail` · 로그인 화면의 `JUDGE_PASSWORD` 와
+ * **같아야 한다.** 그 파일은 `'use client'` 라 서버 코드에서 가져다 쓰지 않는다.
+ */
+const JUDGE_EMAIL = /^judge-\d{2}@super-sub\.example$/
+const JUDGE_PASSWORD = 'supersub-judge-2026'
+
 /** 프로세스가 살아 있는 동안만 유지된다. mock 이므로 이걸로 충분하다. */
 const users = shared('users', () => new Map<string, User>([
   [
@@ -1025,6 +1044,10 @@ export const mockBackend: Backend = {
   },
 
   async login({ email, password }) {
+    // 🔴 **심사위원 계정은 데모 계정으로 들인다** — 아래 `JUDGE_*` 주석.
+    if (JUDGE_EMAIL.test(email) && password === JUDGE_PASSWORD) {
+      return { access_token: DEMO_TOKEN, token_type: 'bearer', expires_in: EXPIRES_IN } as AuthToken
+    }
     // 이메일이 없는 경우와 비밀번호가 틀린 경우를 구분하지 않는다.
     const entry = [...users.entries()].find(([, u]) => u.email === email)
     const ok = entry && password === passwords.get(email)

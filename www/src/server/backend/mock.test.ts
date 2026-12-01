@@ -12,6 +12,28 @@ describe('mockBackend', () => {
   })
 
   /**
+   * 🔴 **심사위원 계정은 데모 계정으로 들어간다**(2026-12-01). 빈 계정으로
+   * 들어오면 카드도 팀도 없어 심사위원이 아무 기능도 못 본다.
+   */
+  it('심사위원 계정(judge-NN)은 데모 계정과 같은 사람 · 같은 팀으로 들어간다', async () => {
+    const demo = await mockBackend.login({ email: 'demo@super-sub.example', password: 'supersub2026' })
+    const judge = await mockBackend.login({
+      email: 'judge-07@super-sub.example',
+      password: 'supersub-judge-2026',
+    })
+    const a = await mockBackend.getMe(demo.access_token)
+    const b = await mockBackend.getMe(judge.access_token)
+    expect(b.id).toBe(a.id)
+    expect(b.teams.map((t) => t.name)).toContain('번개FC')
+  })
+
+  it('심사위원 계정도 비밀번호가 틀리면 401 이다', async () => {
+    await expect(
+      mockBackend.login({ email: 'judge-07@super-sub.example', password: 'wrong-password' }),
+    ).rejects.toMatchObject({ status: 401 })
+  })
+
+  /**
    * 🔴 **모르는 종목은 서버처럼 거절한다**(2026-09-16).
    *
    * 서버의 `sport` 참조 테이블에는 `football`·`baseball`·`basketball` 셋뿐이다 —
