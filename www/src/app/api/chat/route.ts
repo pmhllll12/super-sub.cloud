@@ -2,6 +2,7 @@ import { ApiError, GoogleGenAI, type Content, type FunctionDeclaration } from '@
 import { NextResponse, type NextRequest } from 'next/server'
 import { BackendError, getBackend, type MercenaryCandidate, type Position } from '@/server/backend'
 import { withAuth } from '@/server/handler'
+import { toPlainText } from '@/lib/plainText'
 
 /**
  * 흐름 B(모집 등록 돕기) + 흐름 D(용병 후보 검색, 2026-09-10 추가) 챗봇 서버 —
@@ -174,6 +175,16 @@ function systemPrompt(
     '문장으로 소개합니다 — 목록을 그대로 나열하지 말고 조건과 왜 맞는지를',
     '엮어서 짧게 말합니다. 결과가 비어 있으면 조건을 넓혀 다시 찾아볼지 묻습니다.',
     '',
+    '후보를 소개한 뒤 "이 후보 어떠신가요?"처럼 고르라고 묻지 않습니다 — 이 챗봇은',
+    '후보에게 직접 연락하거나 경기에 넣지 못합니다. 대신 "이 경기 모집 글을 올려',
+    '두면 후보가 보고 신청할 수 있어요. 등록할까요?"처럼 모집 등록으로 이어 줍니다.',
+    '사용자가 후보를 고르면("이 사람으로 할게요") 거절하지 말고, 직접 연결은 못 한다고',
+    '한 문장으로 알린 뒤 같은 경기의 모집 등록을 제안합니다 — 이미 대화에 나온 팀·',
+    '시각·포지션은 그대로 쓰고, 빠진 값(보통 장소)만 묻습니다.',
+    '',
+    '답은 채팅 말풍선에 글자 그대로 나옵니다 — 마크다운(**굵게**, *, #, 목록 기호)을',
+    '쓰지 않고 평범한 문장으로만 씁니다.',
+    '',
     '팀이 둘 이상이면 어느 팀인지 먼저 묻고, 하나뿐이면 그 팀으로 바로 진행한다고',
     '알리기만 합니다. 항상 한국어로, 짧고 친근하게 답합니다.',
   ].join('\n')
@@ -259,7 +270,7 @@ export async function POST(req: NextRequest) {
       throw toBackendError(e)
     }
 
-    const reply = (response.text ?? '').trim()
+    const reply = toPlainText(response.text ?? '')
     const toolCall = response.functionCalls?.find(
       (fc) => fc.name === PROPOSE_TOOL_NAME || fc.name === SEARCH_TOOL_NAME,
     )
@@ -370,7 +381,7 @@ export async function POST(req: NextRequest) {
           contents: messages,
           config: { systemInstruction: systemPrompt(ownerTeams, positions) },
         })
-        searchReply = (followUp.text ?? '').trim() || searchReply
+        searchReply = toPlainText(followUp.text ?? '') || searchReply
         messages.push(
           followUp.candidates?.[0]?.content ?? { role: 'model', parts: [{ text: searchReply }] },
         )
