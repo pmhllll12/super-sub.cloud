@@ -255,7 +255,20 @@ export async function POST(req: NextRequest) {
     // 🔴 프롬프트를 짓기 **전에** 받아 둔다 — 목록이 프롬프트의 일부다(CCC 28).
     const positions = await positionsFor(token, ownerTeams)
 
-    const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+    /* 🔴 **미국 경유 중계**(2026-12-04). Render 싱가포르 서버에서 Gemini를 바로
+       부르면 「User location is not supported」(400)로 막혔다. GEMINI_BASE_URL 이
+       있으면 Vercel 미국(iad1) 중계 함수를 거친다 — 없으면 예전처럼 직접 부른다.
+       중계는 x-proxy-secret 이 맞아야 넘겨 준다. */
+    const baseUrl = process.env.GEMINI_BASE_URL
+    const client = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      ...(baseUrl && {
+        httpOptions: {
+          baseUrl,
+          headers: { 'x-proxy-secret': process.env.GEMINI_PROXY_SECRET ?? '' },
+        },
+      }),
+    })
     let response: Awaited<ReturnType<typeof client.models.generateContent>>
     try {
       response = await client.models.generateContent({
