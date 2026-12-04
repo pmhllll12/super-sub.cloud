@@ -82,6 +82,8 @@ exclude:
   - supersub-preview.service
   - fastapi/
   - www/
+  # Render 데모용 Gemini 미국 중계 함수(Vercel) — 사이트 콘텐츠가 아니다.
+  - gemini-proxy/
   # 사이트 페이지·그림 생성기. 결과물(jekyll/progress/·assets/erd/)은 발행되지만
   # 만드는 쪽은 발행 대상이 아니다. git 에는 그대로 있다 — `tools/README.md`.
   - tools/

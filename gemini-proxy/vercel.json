@@ -1,0 +1,4 @@
+{
+  "regions": ["iad1"],
+  "rewrites": [{ "source": "/:path(.*)", "destination": "/api/proxy?path=:path" }]
+}
